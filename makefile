@@ -8,7 +8,7 @@ top.bin: top.asc
 	icepack build/top.asc build/top.bin
 
 top.asc: top.json hw/upduino.pcf
-	nextpnr-ice40 --randomize-seed --up5k --package sg48 --json build/top.json --pcf hw/upduino.pcf --asc build/top.asc   # run place and route
+	nextpnr-ice40 --randomize-seed --up5k --package sg48 --json build/top.json --pcf hw/upduino.pcf --asc build/top.asc --freq 3   # run place and route
 
 top.json: src/top.v
 	mkdir -p build

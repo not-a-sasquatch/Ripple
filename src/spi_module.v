@@ -15,7 +15,6 @@ module spi_module
         parameter spi_word_send_len = 8,                // number of bits in send word
         parameter spi_word_rcv_len = 8                  // number of bits in receive word,
     )
-
     (
         input wire clk,                                      // system clk
         input wire rst,                                      // reset

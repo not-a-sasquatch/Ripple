@@ -16,6 +16,10 @@ module spi_controller_tb
         output wire data_o,   // controller out peripheral in
         output reg [9:0] ch0_word,
         output reg [9:0] ch1_word,
+        output reg [9:0] ch2_word,
+        output reg [9:0] ch3_word,
+        output reg [9:0] ch4_word,
+        output reg [9:0] ch5_word,
         output reg valid
     );
 
@@ -38,6 +42,6 @@ always @(posedge clk) begin
     end
 end
 
-spi_controller spi_cntr (.clk(clk), .rst(rst), .sclk_o(sclk_o), .cs_o(cs_o), .data_o(data_o), .data_i(data_i), .ch0_word(ch0_word), .ch1_word(ch1_word), .valid(valid));
+spi_controller spi_cntr (.clk(clk), .rst(rst), .sclk_o(sclk_o), .cs_o(cs_o), .data_o(data_o), .data_i(data_i), .ch0_word(ch0_word), .ch1_word(ch1_word), .ch2_word(ch2_word), .ch3_word(ch3_word), .ch4_word(ch4_word), .ch5_word(ch5_word), .valid(valid));
 
 endmodule
