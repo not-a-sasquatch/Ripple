@@ -1,6 +1,6 @@
 //----------------------------------------------------------------------------
 //                                                                          --
-//                           rom_async.v                                    --
+//                          rom_async.sv                                    --
 //                                                                          --
 // Modifed from: https://projectf.io/posts/fpga-sine-table/                 --
 // Author Connie S.                                                         --
@@ -12,11 +12,11 @@ module rom_async #(
     parameter INIT_F="",
     localparam ADDRW=$clog2(DEPTH)
     ) (
-    input wire [ADDRW-1:0] addr,
+    input logic [ADDRW-1:0] addr,
     output     [WIDTH-1:0] data
     );
 
-    reg [WIDTH-1:0] memory [DEPTH];
+    logic [WIDTH-1:0] memory [DEPTH];
 
     initial begin
         if (INIT_F != 0) begin

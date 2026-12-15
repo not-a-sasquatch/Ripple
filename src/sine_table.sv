@@ -1,11 +1,11 @@
 //----------------------------------------------------------------------------
 //                                                                          --
-//                          sine_table.v                                    --
+//                         sine_table.sv                                    --
 //                                                                          --
 // Modifed from: https://projectf.io/posts/fpga-sine-table/                 --
 // Author Connie S.                                                         --
 //----------------------------------------------------------------------------
-`include "src/rom_async.v"
+
 
 module sine_table 
     #(

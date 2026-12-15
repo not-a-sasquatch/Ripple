@@ -1,14 +1,11 @@
 //----------------------------------------------------------------------------
 //                                                                          --
-//                          top_dac_test.v                                  --
+//                         top_dac_test.sv                                  --
 //                                                                          --
 // This module is for testing the SPI ADC and I2C DAC                       --
 // Author: Connie S.                                                        --
 //                                                                          --
 //----------------------------------------------------------------------------
-`include "src/spi_controller.v"
-`include "src/i2c_if.v"
-`include "src/envelope_gen.v"
 
 module top_dac_test (
   // right side gpios
@@ -116,9 +113,9 @@ i2c_if i2c
         .pulse({pulse, 2'b00}),
         //.pulse({2'b00, pulse}),
         .scl(scl),
-        .sda(sda),                                       // I2C SDA
-        .test(test),
-        .run(run)
+        .sda(sda)                                       // I2C SDA
+        //.test(test),
+        //.run(run)
         /* verilator lint_on UNUSEDSIGNAL */
     );
 

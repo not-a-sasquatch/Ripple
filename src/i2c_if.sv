@@ -1,46 +1,45 @@
 //----------------------------------------------------------------------------
 //                                                                          --
-//                                 i2c_if.v                                 --
+//                                i2c_if.sv                                 --
 //                                                                          --
 // Interface to I2C controller for MCP 4725.                                --
 // Author Connie S.                                                         --
 //----------------------------------------------------------------------------
-`include "src/i2c_controller.v"
 
 module i2c_if
     (
         /* verilator lint_off UNUSEDSIGNAL */
-        input wire clk,                                      // system clk
-        input wire rst,                                      // reset
-        input wire scl_int,                                  // Internally-generated I2C clk
+        input logic clk,                                      // system clk
+        input logic rst,                                      // reset
+        input logic scl_int,                                  // Internally-generated I2C clk
 
-        input wire [11:0] pulse,
+        input logic [11:0] pulse,
         inout wire sda,                                      // I2C SDA,
         //output wire scl,
         inout wire scl
-        //output reg test,
-        //input wire run // testing
+        //output logic test,
+        //input logic run // testing
         //output wire sda                                      // I2C SDA, // test
         
     );
 
 
-reg enable;
-reg ready;
-//reg init;
-reg [4:0] num_word_send;
-reg [6:0] address;
-reg [7:0] data_word_send;
-reg [7:0] data_word_rcv;
-reg [11:0] pulse_int;
-//reg [0:11] pulse_int;
+logic enable;
+logic ready;
+//logic init;
+logic [4:0] num_word_send;
+logic [6:0] address;
+logic [7:0] data_word_send;
+logic [7:0] data_word_rcv;
+logic [11:0] pulse_int;
+//logic [0:11] pulse_int;
 
 
 //assign address = 8'b1100010;
 //assign address = 7'b0010011;
 //assign address = 7'b0000000;
 
-// reg word_send_flag;
+// logic word_send_flag;
 
 // always @(posedge clk) begin
 //     if(rst) begin
@@ -79,9 +78,16 @@ reg [11:0] pulse_int;
 //     end
 // end
 
-reg [3:0] status;
-reg [9:0] delayCnt;
-reg [3:0] wrdCnt;
+logic load_word;
+logic processing_transaction;
+logic valid;
+logic word_done;
+logic transaction_done;
+logic fail;
+
+logic [3:0] status;
+logic [9:0] delayCnt;
+logic [3:0] wrdCnt;
 localparam start = 4'd0;
 localparam init = 4'd1;
 localparam data = 4'd2;
@@ -94,7 +100,7 @@ always @(posedge clk) begin
         enable <= 0;
         //word_send_flag <= 0;
         pulse_int <= 0;
-        init <= 0;
+        //init <= 0;
         num_word_send <= 5'd0;
         address <= 7'b0000000;
         delayCnt <= 0;
@@ -189,15 +195,8 @@ always @(posedge clk) begin
     end
 end
 
-// reg enable2;
+// logic enable2;
 // assign enable2 = run ? enable : 1'b0;
-
-reg load_word;
-reg processing_transaction;
-reg valid;
-reg word_done;
-reg transaction_done;
-reg fail;
 
 
 i2c_controller #(

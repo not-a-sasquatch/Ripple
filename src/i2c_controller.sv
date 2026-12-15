@@ -1,6 +1,6 @@
 //----------------------------------------------------------------------------
 //                                                                          --
-//                            i2c_controller.v                              --
+//                            i2c_controller.sv                              --
 //                                                                          --
 // Arbitrary I2C controller.                                                --
 // Author Connie S.                                                         --
@@ -13,42 +13,42 @@ module i2c_controller
     )
     (
         /* verilator lint_off UNUSEDSIGNAL */
-        input wire clk,                                      // system clk
-        input wire rst,                                      // reset
-        input wire scl_i,
+        input logic clk,                                      // system clk
+        input logic rst,                                      // reset
+        input logic scl_i,
         //output wire scl,                                     // I2C SCL (clk) 
         inout wire scl,                                     // I2C SCL (clk) 
         inout wire sda,                                      // I2C SDA,
         //output wire sda,                                      // I2C SDA, // test
         //input wire sda_test,                                      // I2C SDA, // test
-        input wire rw, 
-        input wire enable,                                   // trigger to start transaction  
-        output wire processing_transaction,                  // processing transaction flag
-        output reg load_word,                               // indicates address/write word was loaded 
-        //input wire delay_word,                               // if high, adds 1-clock cycle delay between words
-        input wire [4:0] delay_cycles,
-        input wire [4:0] delay_finish,
-        input wire [i2c_addr_send_len - 2:0] address,        // data word to send
-        input wire [i2c_word_send_len - 1:0] data_word_send, // data word to send
-        output reg [i2c_word_rcv_len - 1:0] data_word_rcv,   // data word received 
-        input wire [4:0] num_addr_send,                      // number of address words to send 
-        input wire [4:0] num_word_send,                      // number of data words to send 
-        input wire [4:0] num_word_rcv,                      // number of data words to read 
-        output reg valid,                                    // data_word_rcv valid
-        output reg ready,                                    // ready to be triggered
-        output reg word_done,                                // word finished processing
-        output reg transaction_done,                          // finished with entire transaction
-        output reg fail
+        input logic rw, 
+        input logic enable,                                   // trigger to start transaction  
+        output logic processing_transaction,                  // processing transaction flag
+        output logic load_word,                               // indicates address/write word was loaded 
+        //input logic delay_word,                               // if high, adds 1-clock cycle delay between words
+        input logic [4:0] delay_cycles,
+        input logic [4:0] delay_finish,
+        input logic [i2c_addr_send_len - 2:0] address,        // data word to send
+        input logic [i2c_word_send_len - 1:0] data_word_send, // data word to send
+        output logic [i2c_word_rcv_len - 1:0] data_word_rcv,   // data word received 
+        input logic [4:0] num_addr_send,                      // number of address words to send 
+        input logic [4:0] num_word_send,                      // number of data words to send 
+        input logic [4:0] num_word_rcv,                      // number of data words to read 
+        output logic valid,                                    // data_word_rcv valid
+        output logic ready,                                    // ready to be triggered
+        output logic word_done,                                // word finished processing
+        output logic transaction_done,                          // finished with entire transaction
+        output logic fail
         /* verilator lint_on UNUSEDSIGNAL */
     );
 
-reg wr_enable;
-reg scl_enable;
-reg sda_o;
-reg scl_o;
+logic wr_enable;
+logic scl_enable;
+logic sda_o;
+logic scl_o;
 
-assign processing_transaction = (i2c_status != idle) ? 1'b1 : 1'b0;
-assign ready = ((rst == 0) && (i2c_status == idle) && (!transaction_done))? 1'b1 : 1'b0;
+//assign processing_transaction = (i2c_status != idle) ? 1'b1 : 1'b0;
+
 assign sda = (wr_enable) ? sda_o : 1'bz;
 //assign sda = (wr_enable) ? sda_o : 1'b1;
 //assign scl = (scl_enable) ? scl_i : 0'b1;
@@ -56,13 +56,13 @@ assign scl = (scl_o) ? 1'bz : 1'b0;
 //assign scl = scl_o;
 
 // I2C clk edge detection 
-reg scl_delay;
+logic scl_delay;
 always @(posedge clk) begin
     scl_delay <= scl_i;
 end
 
-reg rising_scl_edge;
-reg falling_scl_edge;
+logic rising_scl_edge;
+logic falling_scl_edge;
 
 assign rising_scl_edge = scl_i & ~scl_delay;
 assign falling_scl_edge = ~scl_i & scl_delay;
@@ -78,7 +78,7 @@ always @(posedge clk) begin
 end
 
 // I2C FSM
-reg [3:0] i2c_status;
+logic [3:0] i2c_status;
 localparam idle = 4'd0;
 localparam addr_start = 4'd1;
 localparam addr_data = 4'd2;
@@ -96,21 +96,23 @@ localparam rd_stop = 4'd13;
 localparam stop = 4'd14;
 localparam finish = 4'd15;
 
+assign ready = ((rst == 0) && (i2c_status == idle) && (!transaction_done))? 1'b1 : 1'b0;
+
 // Processing transaction signal
 assign processing_transaction = (i2c_status == idle) ? 1'b0:1'b1;
 
 // Bit counter for current word being processed
-reg [5:0] bit_counter;
+logic [5:0] bit_counter;
 // Counter for current address/write/read word in transaction
-reg [4:0] word_counter;
+logic [4:0] word_counter;
 // Counter for delay between words
-reg [4:0] delay_counter;
+logic [4:0] delay_counter;
 // Counter for stop logic
-reg [4:0] stop_counter;
+logic [4:0] stop_counter;
 
 /* verilator lint_off UNUSEDSIGNAL */
-reg [i2c_addr_send_len-1 : 0] i2c_addr_word_send;
-reg [i2c_word_send_len-1 : 0] i2c_data_word_send;
+logic [i2c_addr_send_len-1 : 0] i2c_addr_word_send;
+logic [i2c_word_send_len-1 : 0] i2c_data_word_send;
 /* verilator lint_on UNUSEDSIGNAL */
 
 always @(posedge clk) begin

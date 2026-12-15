@@ -1,31 +1,30 @@
 //----------------------------------------------------------------------------
 //                                                                          --
-//                         divuint_if.v                                     --
+//                        divuint_if.sv                                     --
 //                                                                          --
 // Interface to division circuity                                           --
 // Author Connie S.                                                         --
 //----------------------------------------------------------------------------
-`include "src/divuint.v"
 
 module divuint_if #(parameter DATA_WIDTH=10) (
     // inputs
-    input wire rst,
-    input wire clk,
-    input wire [DATA_WIDTH-1:0] input0,
-    input wire [DATA_WIDTH-1:0] input1,
+    input logic rst,
+    input logic clk,
+    input logic [DATA_WIDTH-1:0] input0,
+    input logic [DATA_WIDTH-1:0] input1,
     // outputs
-    output reg [DATA_WIDTH-1:0] result
+    output logic [DATA_WIDTH-1:0] result
 );
 
-reg enable, busy, done, valid, dbz;
-reg [DATA_WIDTH-1:0] quotient;
+logic enable, busy, done, valid, dbz;
+logic [DATA_WIDTH-1:0] quotient;
 /* verilator lint_off UNUSEDSIGNAL */
-reg [DATA_WIDTH-1:0] rem;
+logic [DATA_WIDTH-1:0] rem;
 /* verilator lint_off UNUSEDSIGNAL */
 
 divuint #(.WIDTH(DATA_WIDTH)) divider(.clk(clk), .rst(rst), .enable(enable), .busy(busy), .done(done), .valid(valid), .dbz(dbz), .a(input0), .b(input1), .quotient(quotient), .rem(rem));
 
-always @(posedge clk) begin
+always_ff @(posedge clk) begin
     if(rst) begin
         result <= 0;
         enable <= 0;

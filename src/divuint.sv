@@ -1,30 +1,29 @@
 //----------------------------------------------------------------------------
 //                                                                          --
-//                         divuint.v                                       --
+//                         divuint.sv                                       --
 //                                                                          --
 // Unisgned integer division circuitry                                      --
-// Modified from: https://projectf.io/posts/division-in-verilog/            --
 // Author Connie S.                                                         --
 //----------------------------------------------------------------------------
 module divuint #(parameter WIDTH=10) (               
-    input wire rst,  
-    input wire clk,            
-    input wire enable,            
-    output reg busy,             // calculation in progress
-    output reg done,             // calculation is complete (high for one tick)
-    output reg valid,            // result is valid
-    output reg dbz,              // divide by zero
-    input wire [WIDTH-1:0] a,    // dividend
-    input wire [WIDTH-1:0] b,    // divisor 
-    output reg [WIDTH-1:0] quotient,  // result: quotient
-    output reg [WIDTH-1:0] rem   // result: remainder
+    input logic rst,  
+    input logic clk,            
+    input logic enable,            
+    output logic busy,             // calculation in progress
+    output logic done,             // calculation is complete (high for one tick)
+    output logic valid,            // result is valid
+    output logic dbz,              // divide by zero
+    input logic [WIDTH-1:0] a,    // dividend
+    input logic [WIDTH-1:0] b,    // divisor 
+    output logic [WIDTH-1:0] quotient,  // result: quotient
+    output logic [WIDTH-1:0] rem   // result: remainder
     );
 
-    reg [WIDTH-1:0] b1;             // copy of divisor
-    reg [WIDTH-1:0] quo, quo_next;  // intermediate quotient
-    reg [WIDTH:0] acc, acc_next;    // accumulator (1 bit wider)
+    logic [WIDTH-1:0] b1;             // copy of divisor
+    logic [WIDTH-1:0] quo, quo_next;  // intermediate quotient
+    logic [WIDTH:0] acc, acc_next;    // accumulator (1 bit wider)
     //logic [$clog2(WIDTH)-1:0] i;      // iteration counter
-    reg [WIDTH-1:0] i;      // iteration counter
+    logic [WIDTH-1:0] i;      // iteration counter
 
     // Division algorithm iteration
     always @(*)begin

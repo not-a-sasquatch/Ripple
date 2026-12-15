@@ -1,6 +1,6 @@
 //----------------------------------------------------------------------------
 //                                                                          --
-//                            spi_module.v                                  --
+//                           spi_module.sv                                  --
 //                                                                          --
 // Arbitrary SPI module. Can act as a SPI controller or peripheral.         --
 // Modified from: https://github.com/janschiefer/verilog_spi/tree/master    --
@@ -16,43 +16,53 @@ module spi_module
         parameter spi_word_rcv_len = 8                  // number of bits in receive word,
     )
     (
-        input wire clk,                                      // system clk
-        input wire rst,                                      // reset
-        output wire sclk_o,                                  // SPI clk out
-        input wire sclk_i,                                   // SPI clk in
-        output wire cs_o,                                    // chip select out
-        input wire cs_i,                                     // chip select in
-        output wire data_o,                                  // SPI data ouput line
-        input wire data_i,                                   // SPI data input line
-        input wire process_next_word,                        // trigger to process next word 
-        output reg processing_word,                          // processing word flag          
-        output wire processing_transaction,                  // processing transaction flag
-        input wire [spi_word_send_len - 1:0] data_word_send,  // data word to send
-        output reg [spi_word_rcv_len - 1:0] data_word_rcv,   // data word received 
-        input wire [4:0] num_word_send,                       // number of data words to send
-        input wire [4:0] num_word_rcv,                        // number of data words to read
-        output reg ready,                                    // ready to be triggered
-        output reg word_done,                                // word finished processing
-        output reg transaction_done                          // finished with entire transaction
+        input logic clk,                                      // system clk
+        input logic rst,                                      // reset
+        output logic sclk_o,                                  // SPI clk out
+        input logic sclk_i,                                   // SPI clk in
+        output logic cs_o,                                    // chip select out
+        input logic cs_i,                                     // chip select in
+        output logic data_o,                                  // SPI data ouput line
+        input logic data_i,                                   // SPI data input line
+        input logic process_next_word,                        // trigger to process next word 
+        output logic processing_word,                          // processing word flag          
+        output logic processing_transaction,                  // processing transaction flag
+        input logic [spi_word_send_len - 1:0] data_word_send,  // data word to send
+        output logic [spi_word_rcv_len - 1:0] data_word_rcv,   // data word received 
+        input logic [4:0] num_word_send,                       // number of data words to send
+        input logic [4:0] num_word_rcv,                        // number of data words to read
+        output logic ready,                                    // ready to be triggered
+        output logic word_done,                                // word finished processing
+        output logic transaction_done                          // finished with entire transaction
     );
 
 // Internal signal to activate chip select signal circuitry (and enable data_out signal).
-reg activate_cs;
+logic activate_cs;
 // Internal signal to activate SPI clk signal circuitry 
-reg activate_sclk;
+logic activate_sclk;
 
 assign cs_o = activate_cs ? 1'b0 : 1'b1;
 assign sclk_o = activate_sclk ? sclk_i : cpol;
 
 // Internal signal to ignore first edge of SPI clk
-reg ignore_first_edge;
+logic ignore_first_edge;
 
 // Internal signals tracking rising/falling edge for SPI clk
-wire rising_sclk_edge;
-wire falling_sclk_edge;
+logic rising_sclk_edge;
+logic falling_sclk_edge;
+
+// SPI FSM
+logic [2:0] spi_status;
+localparam idle = 3'd0;
+localparam cycle_send = 3'd1;
+localparam cycle_rcv = 3'd2;
+localparam cycle_wait = 3'd3;
+localparam finish = 3'd4;
+logic [4:0] counter_word_send;
+logic [4:0] counter_word_rcv;
 
 // Process next word latch: necessary to synchronize with delay polarity signal
-reg process_next_word_latch;
+logic process_next_word_latch;
 always @(posedge clk) begin
     if(rst) begin
         process_next_word_latch <= 1'b0;
@@ -67,22 +77,12 @@ always @(posedge clk) begin
 end
 
 // SPI clk edge detection 
-reg sclk_delay;
+logic sclk_delay;
 always @(posedge clk) begin
     sclk_delay <= sclk_i;
 end
 assign rising_sclk_edge = sclk_i & ~sclk_delay;
 assign falling_sclk_edge = ~sclk_i & sclk_delay;
-
-// SPI FSM
-reg [2:0] spi_status;
-localparam idle = 3'd0;
-localparam cycle_send = 3'd1;
-localparam cycle_rcv = 3'd2;
-localparam cycle_wait = 3'd3;
-localparam finish = 3'd4;
-reg [4:0] counter_word_send;
-reg [4:0] counter_word_rcv;
 
 // Processing transaction signal
 assign processing_transaction = (spi_status == idle) ? 1'b0:1'b1;
@@ -93,17 +93,21 @@ assign processing_transaction = (spi_status == idle) ? 1'b0:1'b1;
 // cpol = 1, cpha = 1: data sampled on the rising edge and shifted out on the falling edge
 
 // Internal signal to delay start of read/write cycle
-wire delay_pol = cpha ? (cpol ? rising_sclk_edge : falling_sclk_edge) : (cpol ? sclk_i : !sclk_i);	
+logic delay_pol;// = cpha ? (cpol ? rising_sclk_edge : falling_sclk_edge) : (cpol ? sclk_i : !sclk_i);	
+assign delay_pol = cpha ? (cpol ? rising_sclk_edge : falling_sclk_edge) : (cpol ? sclk_i : !sclk_i);	
 // Internal signal to trigger data read
-wire get_number_edge = cpha ? (cpol ? rising_sclk_edge : falling_sclk_edge):(cpol ? falling_sclk_edge : rising_sclk_edge);	
+logic get_number_edge;// = cpha ? (cpol ? rising_sclk_edge : falling_sclk_edge):(cpol ? falling_sclk_edge : rising_sclk_edge);	
+assign get_number_edge = cpha ? (cpol ? rising_sclk_edge : falling_sclk_edge):(cpol ? falling_sclk_edge : rising_sclk_edge);	
 // Internal signal to trigger data write and bit counter increment
-wire put_number_edge = cpha ? (cpol ? falling_sclk_edge : rising_sclk_edge):(cpol ? rising_sclk_edge : falling_sclk_edge);
+logic put_number_edge;// = cpha ? (cpol ? falling_sclk_edge : rising_sclk_edge):(cpol ? rising_sclk_edge : falling_sclk_edge);
+assign put_number_edge = cpha ? (cpol ? falling_sclk_edge : rising_sclk_edge):(cpol ? rising_sclk_edge : falling_sclk_edge);
 	
 // Internal chip select signal
-wire cs = activate_cs ? (spi_controller ? cs_o : cs_i) : 1'b1;
+logic cs;// = activate_cs ? (spi_controller ? cs_o : cs_i) : 1'b1;
+assign cs = activate_cs ? (spi_controller ? cs_o : cs_i) : 1'b1;
 
 // Bit counter for current word being processed
-reg [31:0] bit_counter;
+logic [31:0] bit_counter;
 
 // SPI data out signal
 assign data_o = (processing_word && activate_cs && (spi_status == cycle_send)) ? data_word_send[bit_counter] : 1'b0;

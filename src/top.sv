@@ -1,6 +1,6 @@
 //----------------------------------------------------------------------------
 //                                                                          --
-//                                 top.v                                    --
+//                                top.sv                                    --
 //                                                                          --
 // Top level HDL for the Ripple module. This design outputs a classic ADSR  --
 // style envelope with a sine wave super-imposed over it. A SPI module      --
@@ -12,25 +12,22 @@
 // Author: Connie S.                                                        --
 //                                                                          --
 //----------------------------------------------------------------------------
-`include "src/spi_controller.v"
-`include "src/i2c_if.v"
-`include "src/envelope_gen.v"
 
 module top (
   // left side gpios
-  input wire gpio_38,
-  input wire gpio_28,
+  input logic gpio_38,
+  input logic gpio_28,
   // right side gpios
   inout wire gpio_12,
   inout wire gpio_21,
-  output wire gpio_3,
-  output wire gpio_48,
-  input wire gpio_45,
-  output wire gpio_47,
+  output logic gpio_3,
+  output logic gpio_48,
+  input logic gpio_45,
+  output logic gpio_47,
   // LEDs
-  output wire led_red,
-  output wire led_blue,
-  output wire led_green
+  output logic led_red,
+  output logic led_blue,
+  output logic led_green
 );
 
 //----------------------------------------------------------------------------
@@ -39,13 +36,13 @@ module top (
 //                                                                          --
 //----------------------------------------------------------------------------
 // 6 MHz clk
-wire clk_6MHz;
-SB_HFOSC u_SB_HFOSC (.CLKHFPU(1'b1), .CLKHFEN(1'b1), .CLKHF(clk_6MHz));
+logic clk_6MHz;
+SB_HFOSC #(.CLKHF_DIV("0b11")) u_SB_HFOSC (.CLKHFPU(1'b1), .CLKHFEN(1'b1), .CLKHF(clk_6MHz));
 // 0b00 = 48 MHz, 0b01 = 24 MHz, 0b10 = 12 MHz, 0b11 = 6 MHz
-defparam u_SB_HFOSC.CLKHF_DIV = "0b11";
+//defparam u_SB_HFOSC.CLKHF_DIV = "0b11";
 
 // 3 MHz clk
-reg clk_3MHz = 0; // 3 MHz
+logic clk_3MHz = 0; // 3 MHz
 always @(posedge clk_6MHz) clk_3MHz <= !clk_3MHz;
 
 //----------------------------------------------------------------------------
@@ -53,8 +50,8 @@ always @(posedge clk_6MHz) clk_3MHz <= !clk_3MHz;
 //                        Startup Reset                                     --
 //                                                                          --
 //----------------------------------------------------------------------------
-reg rst_flag = 0;
-reg rst = 0;
+logic rst_flag = 0;
+logic rst = 0;
 always @(posedge clk_6MHz) begin
     if(!rst_flag && rst) begin
         rst_flag <= 1;
@@ -70,13 +67,13 @@ end
 //                       Debounce logic                                     --
 //                                                                          --
 //----------------------------------------------------------------------------
-reg trigger_in;
-reg trigger_debounced;
-reg [3:0] trigger_cnt;
+logic trigger_in;
+logic trigger_debounced;
+logic [3:0] trigger_cnt;
 
-reg retrigger_in;
-reg retrigger_debounced;
-reg [3:0] retrigger_cnt;
+logic retrigger_in;
+logic retrigger_debounced;
+logic [3:0] retrigger_cnt;
 
 always @(posedge clk_3MHz) begin
     if(rst) begin
@@ -113,18 +110,18 @@ end
 //                       SPI controller                                     --
 //                                                                          --
 //----------------------------------------------------------------------------
-reg spi_clkA;
-reg copiA;
-wire pociA;
-reg csA;
-reg validA;
+logic spi_clkA;
+logic copiA;
+logic pociA;
+logic csA;
+logic validA;
 
-reg [9:0] chA0_word;
-reg [9:0] chA1_word;
-reg [9:0] chA2_word;
-reg [9:0] chA3_word;
-reg [9:0] chA4_word;
-reg [9:0] chA5_word;
+logic [9:0] chA0_word;
+logic [9:0] chA1_word;
+logic [9:0] chA2_word;
+logic [9:0] chA3_word;
+logic [9:0] chA4_word;
+logic [9:0] chA5_word;
 
 spi_controller spi_ADC_A
     (
@@ -149,8 +146,8 @@ spi_controller spi_ADC_A
 //                                                                          --
 //----------------------------------------------------------------------------
 // ADSR clk
-reg clk_en;
-reg [10:0] clk_div;
+logic clk_en;
+logic [10:0] clk_div;
 always @(posedge clk_3MHz) begin
     if(rst) begin
         clk_div <= 0;
@@ -162,8 +159,8 @@ always @(posedge clk_3MHz) begin
     end
 end
 
-reg running;
-reg [9:0] pulse;
+logic running;
+logic [9:0] pulse;
 
 envelope_gen #(.DATA_WIDTH(10)) adsr
     (
@@ -189,8 +186,8 @@ envelope_gen #(.DATA_WIDTH(10)) adsr
 //                                                                          --
 //----------------------------------------------------------------------------
 // I2C clk
-reg scl_int;
-reg [6:0] scl_counter;
+logic scl_int;
+logic [6:0] scl_counter;
 always @(posedge clk_6MHz) begin
     if(rst) begin
         scl_counter <= 0;
@@ -199,8 +196,8 @@ always @(posedge clk_6MHz) begin
     end
 end
 assign scl_int = scl_counter[6];
-wire scl;
-wire sda;
+// wire scl;
+// wire sda;
 
 i2c_if i2c
     (
@@ -209,8 +206,10 @@ i2c_if i2c
         .rst(rst),                                      // reset
         .scl_int(scl_int),                                  // I2C clk
         .pulse({pulse, 2'b00}),
-        .scl(scl),
-        .sda(sda)                                       // I2C SDA
+        // .scl(scl),
+        // .sda(sda)   
+        .scl(gpio_21),
+        .sda(gpio_12)                                       // I2C SDA
         /* verilator lint_on UNUSEDSIGNAL */
     );
 
@@ -219,7 +218,25 @@ i2c_if i2c
 //                       LEDs                                               --
 //                                                                          --
 //----------------------------------------------------------------------------
-SB_RGBA_DRV RGB_DRIVER(
+// SB_RGBA_DRV RGB_DRIVER(
+//   .RGBLEDEN(running),
+//   .RGB0PWM(1'b1),
+//   .RGB1PWM(1'b1),
+//   .RGB2PWM(1'b1),
+//   .CURREN(1'b1),
+//   .RGB0(led_blue),
+//   .RGB1(led_red),
+//   .RGB2(led_green)
+// );
+// defparam RGB_DRIVER.RGB0_CURRENT = "0b000001";
+// defparam RGB_DRIVER.RGB1_CURRENT = "0b000001";
+// defparam RGB_DRIVER.RGB2_CURRENT = "0b000001";
+
+SB_RGBA_DRV #(
+    .RGB0_CURRENT("0b000001"),
+    .RGB1_CURRENT("0b000001"),
+    .RGB2_CURRENT("0b000001")
+) RGB_DRIVER(
   .RGBLEDEN(running),
   .RGB0PWM(1'b1),
   .RGB1PWM(1'b1),
@@ -229,9 +246,6 @@ SB_RGBA_DRV RGB_DRIVER(
   .RGB1(led_red),
   .RGB2(led_green)
 );
-defparam RGB_DRIVER.RGB0_CURRENT = "0b000001";
-defparam RGB_DRIVER.RGB1_CURRENT = "0b000001";
-defparam RGB_DRIVER.RGB2_CURRENT = "0b000001";
 
 //----------------------------------------------------------------------------
 //                                                                          --
@@ -242,8 +256,8 @@ defparam RGB_DRIVER.RGB2_CURRENT = "0b000001";
 assign trigger_in = gpio_38;
 assign retrigger_in = gpio_28;
 // i2c
-assign gpio_12 = sda; 
-assign gpio_21 = scl; 
+// assign gpio_12 = sda; 
+// assign gpio_21 = scl; 
 // spi
 assign gpio_3 = spi_clkA;
 assign gpio_48 = copiA;

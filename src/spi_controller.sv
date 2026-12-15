@@ -1,30 +1,29 @@
 //----------------------------------------------------------------------------
 //                                                                          --
-//                            spi_controller.v                              --
+//                           spi_controller.sv                              --
 //                                                                          --
 // Interface to SPI module. Handles custom commands for MP3008 ADC.         --
 // Author Connie S.                                                         --
 //----------------------------------------------------------------------------
-`include "src/spi_module.v"
 
 module spi_controller
     (
-        input wire clk,                                      // system clk
-        input wire rst,                                      // reset
-        output wire sclk_o,                                  // SPI clk out
-        output wire cs_o,                                    // chip select ADC 1
-        output wire data_o,                                  // SPI data ouput line
-        input wire data_i,                                   // SPI data input line
-        output reg [9:0] ch0_word,                           // ch0 data word
-        output reg [9:0] ch1_word,                           // ch1 data word 
-        output reg [9:0] ch2_word,                           // ch1 data word 
-        output reg [9:0] ch3_word,                           // ch0 data word
-        output reg [9:0] ch4_word,                           // ch1 data word 
-        output reg [9:0] ch5_word,                           // ch1 data word 
-        output reg valid                                     // data valid signal
+        input logic clk,                                      // system clk
+        input logic rst,                                      // reset
+        output logic sclk_o,                                  // SPI clk out
+        output logic cs_o,                                    // chip select ADC 1
+        output logic data_o,                                  // SPI data ouput line
+        input logic data_i,                                   // SPI data input line
+        output logic [9:0] ch0_word,                           // ch0 data word
+        output logic [9:0] ch1_word,                           // ch1 data word 
+        output logic [9:0] ch2_word,                           // ch1 data word 
+        output logic [9:0] ch3_word,                           // ch0 data word
+        output logic [9:0] ch4_word,                           // ch1 data word 
+        output logic [9:0] ch5_word,                           // ch1 data word 
+        output logic valid                                     // data valid signal
     );
 
-reg cs_o;
+//logic cs_o;
 
 localparam cpol = 1'b0;                                      // SPI clock polarity
 localparam cpha = 1'b0;                                     // SPI clock phase
@@ -34,8 +33,8 @@ localparam num_word_send = 5'd1;
 localparam num_word_rcv = 5'd1;
 
 // SPI clock divider circuitry
-reg spi_clk;
-reg [15:0] spi_clk_cnt;
+logic spi_clk;
+logic [15:0] spi_clk_cnt;
 localparam spi_period = 16'd100;
 always @(posedge clk) begin
     if(rst) begin
@@ -52,16 +51,16 @@ always @(posedge clk) begin
 end
 
 /* verilator lint_off UNUSEDSIGNAL */
-reg process_next_word;
-reg processing_word;
-reg processing_transaction;
-reg word_done;
-reg transaction_done;
-reg ready;
+logic process_next_word;
+logic processing_word;
+logic processing_transaction;
+logic word_done;
+logic transaction_done;
+logic ready;
 /* verilator lint_off UNUSEDSIGNAL */
 
 // SPI sequence FSM
-reg [5:0] spi_status;
+logic [5:0] spi_status;
 localparam delay_1 = 6'd0;
 localparam send_1 = 6'd1;
 localparam pause_1 = 6'd2;
@@ -94,18 +93,22 @@ localparam rcv_6 = 6'd28;
 localparam finish = 6'd29;
 
 // Various delay periods during SPI communications
-reg [15:0] delay_clk_cnt;
+logic [15:0] delay_clk_cnt;
 localparam delay_period_1 = 16'd2000;
 localparam delay_period_2 = 16'd400;
 localparam delay_period_3 = 16'd400;
 
 // Copies of ADC data words for reversing-order
-reg [9:0] ch0_word_sync;
-reg [9:0] ch1_word_sync;
-reg [9:0] ch2_word_sync;
-reg [9:0] ch3_word_sync;
-reg [9:0] ch4_word_sync;
-reg [9:0] ch5_word_sync;
+logic [9:0] ch0_word_sync;
+logic [9:0] ch1_word_sync;
+logic [9:0] ch2_word_sync;
+logic [9:0] ch3_word_sync;
+logic [9:0] ch4_word_sync;
+logic [9:0] ch5_word_sync;
+
+// SPI interface
+logic [11:0] data_word_rcv;
+logic [4:0] data_word_send;
 
 always @(posedge clk) begin
     if(rst) begin
@@ -339,8 +342,6 @@ endgenerate
 
 
 // SPI interface
-reg [11:0] data_word_rcv;
-reg [4:0] data_word_send;
 
 spi_module #(.cpol(cpol), .cpha(cpha), .invert_data_order(1'b0), .spi_controller(1'b1), .spi_word_send_len(spi_word_send_len), .spi_word_rcv_len(spi_word_rcv_len)) spi_ADC
             (

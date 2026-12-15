@@ -1,14 +1,12 @@
 //----------------------------------------------------------------------------
 //                                                                          --
-//                                adsr.v                                    --
+//                                adsr.sv                                    --
 //                                                                          --
 // This design outputs a classic ADSR-style envelope with a sine wave       --
 // super-imposed over it. The sine wave values are determined by a          --
 // pre-calculated ROM of sine wave values.                                  --
 // Author Connie S.                                                         --
 //----------------------------------------------------------------------------
-`include "src/sine_table.v"
-`include "src/divuint_if.v"
 
 module envelope_gen
     #(
@@ -17,26 +15,26 @@ module envelope_gen
 
     (
         // Input
-        input wire clk,                                      // system clk
-        input wire rst,                                      // reset
-        input wire clk_en,                                   // clk enable
-        input wire trigger,                                  // Trigger
-        input wire retrigger_en,                             // Re-trigger enable
-        input wire [DATA_WIDTH-1:0] atk,                      // Attack
-        input wire [DATA_WIDTH-1:0] dec,                      // Decay
-        input wire [DATA_WIDTH-1:0] sus,                      // Sustain
-        input wire [DATA_WIDTH-1:0] rel,                      // Release
+        input logic clk,                                      // system clk
+        input logic rst,                                      // reset
+        input logic clk_en,                                   // clk enable
+        input logic trigger,                                  // Trigger
+        input logic retrigger_en,                             // Re-trigger enable
+        input logic [DATA_WIDTH-1:0] atk,                      // Attack
+        input logic [DATA_WIDTH-1:0] dec,                      // Decay
+        input logic [DATA_WIDTH-1:0] sus,                      // Sustain
+        input logic [DATA_WIDTH-1:0] rel,                      // Release
         /* verilator lint_off UNUSEDSIGNAL */
-        input wire [DATA_WIDTH-1:0] ripple_amp,               
-        input wire [DATA_WIDTH-1:0] ripple_rate,
+        input logic [DATA_WIDTH-1:0] ripple_amp,               
+        input logic [DATA_WIDTH-1:0] ripple_rate,
         /* verilator lint_on UNUSEDSIGNAL */
         // Output
-        output reg running,
-        output reg [DATA_WIDTH-1:0] pulse
+        output logic running,
+        output logic [DATA_WIDTH-1:0] pulse
         
     );
 
-    assign running = (pulse_status != 0) ? 1 : 0;
+    
     // Attack: rises from 0 -> 3.3 - max(ripple). atk controls rise time
     // Decay: Decays to sustain level. dec controls fall time
     // Sustain: Stays at this value as long as trigger is enabled. sus controls this level.
@@ -51,16 +49,16 @@ module envelope_gen
     localparam ROM_FILE="src/sine_table_64x8.mem";  // file to populate ROM
     localparam ADDRW=$clog2(4*ROM_DEPTH);  // full circle is 0° to 360°
 
-    reg [ROM_WIDTH+1:0] sine_index;
-    reg [DATA_WIDTH-1:0] rom_data;
-    reg sine_sign;
-    reg [2:0] sine_counter;
-    reg [2:0] sine_delay;
-    reg [4:0] sine_delta;
+    logic [ROM_WIDTH+1:0] sine_index;
+    logic [DATA_WIDTH-1:0] rom_data;
+    logic sine_sign;
+    logic [2:0] sine_counter;
+    logic [2:0] sine_delay;
+    logic [4:0] sine_delta;
     /* verilator lint_off UNUSEDSIGNAL */
-    reg [9:0] sine_delta_div;
+    logic [9:0] sine_delta_div;
     /* verilator lint_on UNUSEDSIGNAL */
-    reg sine_delay_pol;
+    logic sine_delay_pol;
 
     sine_table #(
         .DATA_WIDTH(DATA_WIDTH),
@@ -82,56 +80,58 @@ module envelope_gen
 
     // ADSR 
     /* verilator lint_off UNUSEDSIGNAL */
-    reg [DATA_WIDTH-1:0] sine_scale = 'd400;//'d120;
-    reg [2*DATA_WIDTH-1:0] sine_div;// = 'd120;
+    logic [DATA_WIDTH-1:0] sine_scale = 'd400;//'d120;
+    logic [2*DATA_WIDTH-1:0] sine_div;// = 'd120;
     assign sine_div = sine_scale*ripple_amp;
-    reg [DATA_WIDTH-1:0] sine_max;// = 'd120;
+    logic [DATA_WIDTH-1:0] sine_max;// = 'd120;
     assign sine_max = sine_div[2*DATA_WIDTH-1:DATA_WIDTH];
-    reg [DATA_WIDTH-1:0] atk_max;// = 'd837;
+    logic [DATA_WIDTH-1:0] atk_max;// = 'd837;
     assign atk_max = 10'd1020 - sine_max;
     
-    reg [3*DATA_WIDTH-1:0] sine_mul;
+    logic [3*DATA_WIDTH-1:0] sine_mul;
     /* verilator lint_on UNUSEDSIGNAL */
 
-    reg [SIG_WIDTH-1:0] pulse_counter;
-    reg [DATA_WIDTH-1:0] adsr;
-    reg [DATA_WIDTH-1:0] sine;
+    logic [SIG_WIDTH-1:0] pulse_counter;
+    logic [DATA_WIDTH-1:0] adsr;
+    logic [DATA_WIDTH-1:0] sine;
 
     // Delays controlling how many counts before the value is updated in each of the ADSR states
-    reg [SIG_WIDTH-1:0] atk_period;
-    reg [SIG_WIDTH-DATA_WIDTH-1:0] atk_scale = 'd1;;
-    reg [SIG_WIDTH-1:0] atk_offset = 0;
-    reg [SIG_WIDTH-1:0] dec_period;
-    reg [SIG_WIDTH-DATA_WIDTH-1:0] dec_scale = 'd1;
-    reg [SIG_WIDTH-1:0] dec_offset = 0;
-    reg [SIG_WIDTH-1:0] rel_period;
-    reg [SIG_WIDTH-DATA_WIDTH-1:0] rel_scale = 'd1;
-    reg [SIG_WIDTH-1:0] rel_offset = 0;
+    logic [SIG_WIDTH-1:0] atk_period;
+    logic [SIG_WIDTH-DATA_WIDTH-1:0] atk_scale = 'd1;;
+    logic [SIG_WIDTH-1:0] atk_offset = 0;
+    logic [SIG_WIDTH-1:0] dec_period;
+    logic [SIG_WIDTH-DATA_WIDTH-1:0] dec_scale = 'd1;
+    logic [SIG_WIDTH-1:0] dec_offset = 0;
+    logic [SIG_WIDTH-1:0] rel_period;
+    logic [SIG_WIDTH-DATA_WIDTH-1:0] rel_scale = 'd1;
+    logic [SIG_WIDTH-1:0] rel_offset = 0;
     /* verilator lint_off UNUSEDSIGNAL */
-    reg [2*DATA_WIDTH-1:0] sus_mul;
+    logic [2*DATA_WIDTH-1:0] sus_mul;
     /* verilator lint_on UNUSEDSIGNAL */
     assign sus_mul = sus*atk_max;
-    reg [DATA_WIDTH-1:0] sus_mul_int;
+    logic [DATA_WIDTH-1:0] sus_mul_int;
     assign sus_mul_int = sus_mul[2*DATA_WIDTH-1:DATA_WIDTH];
+
+    /* verilator lint_off UNUSEDSIGNAL */
+    logic [SIG_WIDTH-1:0] div_a0;
+    logic [SIG_WIDTH-1:0] div_a1;
+    logic [SIG_WIDTH-1:0] div_a2;
+    /* verilator lint_on UNUSEDSIGNAL */
 
     /* verilator lint_off PINCONNECTEMPTY */
     divuint_if #(.DATA_WIDTH(SIG_WIDTH)) divider_a(.clk(clk), .rst(rst), .input0(div_a0), .input1(div_a1), .result(div_a2));
     /* verilator lint_on PINCONNECTEMPTY */
 
-    /* verilator lint_off UNUSEDSIGNAL */
-    reg [SIG_WIDTH-1:0] div_a0;
-    reg [SIG_WIDTH-1:0] div_a1;
-    reg [SIG_WIDTH-1:0] div_a2;
-    /* verilator lint_on UNUSEDSIGNAL */
-
-    reg[2:0] pulse_status;
+    logic[2:0] pulse_status;
     localparam idle = 3'd0;
     localparam attack = 3'd1;
     localparam decay = 3'd2;
     localparam sustain = 3'd3;
     localparam releas = 3'd4;
 
-    reg retrigger_flag;
+    assign running = (pulse_status != 0) ? 1 : 0;
+
+    logic retrigger_flag;
 
     /* verilator lint_off WIDTHEXPAND */
     always@(posedge clk) begin
